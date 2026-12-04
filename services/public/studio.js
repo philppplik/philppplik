@@ -1,3 +1,5 @@
+const askDialog=(msg,{input=false,def='',ok='OK',cancel='Abbrechen'}={})=>new Promise(res=>{const d=document.createElement('dialog');d.className='app-modal';const f=document.createElement('form');f.method='dialog';const p=document.createElement('p');p.textContent=msg;f.append(p);let i=null;if(input){i=document.createElement('input');i.type='text';i.value=def||'';f.append(i);}const row=document.createElement('div');row.className='app-modal-actions';const c=document.createElement('button');c.type='button';c.textContent=cancel;const o=document.createElement('button');o.type='submit';o.textContent=ok;row.append(c,o);f.append(row);d.append(f);document.body.append(d);let done=false;const fin=v=>{if(done)return;done=true;d.close();d.remove();res(v);};c.addEventListener('click',()=>fin(input?null:false));f.addEventListener('submit',e=>{e.preventDefault();fin(input?i.value:true);});d.addEventListener('cancel',e=>{e.preventDefault();fin(input?null:false);});d.showModal();(i||o).focus();});
+const confirmModal=msg=>askDialog(msg,{ok:'Ja'});const promptModal=(msg,def)=>askDialog(msg,{input:true,def});
 const $=id=>document.getElementById(id);let csrf='';var siteName='';
 const say=t=>$('status').textContent=t;
 async function api(path,{method='GET',data,raw}={}){const h={};if(csrf)h['x-csrf-token']=csrf;if(data!==undefined)h['content-type']='application/json';const r=await fetch(path,{method,headers:h,body:raw!==undefined?raw:data!==undefined?JSON.stringify(data):null,credentials:'same-origin',cache:'no-store'});if(!r.ok){if(r.status===401)lock();throw new Error(r.status===401?'Bitte erneut anmelden.':r.status===429?'Zu viele Anmeldeversuche. Bitte später erneut versuchen.':'Aktion nicht möglich.');}return r.status===204?null:r.json();}
@@ -28,7 +30,7 @@ async function loadImages(){
     const b1=document.createElement('button');b1.type='button';b1.className='secondary';b1.textContent=x.shared?'Freigabe zurückziehen':'Freigeben';
     b1.addEventListener('click',async()=>{try{await api('/api/files/'+x.id,{method:'POST',data:{shared:!x.shared}});await loadImages();await loadTiles();say(x.shared?'Freigabe zurückgezogen. Das Bild ist jetzt privat.':'Bild freigegeben. Es kann jetzt im Blog verwendet werden.');}catch(e){say(e.message);}});
     const b2=document.createElement('button');b2.type='button';b2.className='secondary';b2.textContent='Löschen';
-    b2.addEventListener('click',async()=>{if(!confirm(`${x.name} löschen?`))return;try{await api('/api/files/'+x.id,{method:'DELETE'});await loadImages();await loadTiles();}catch(e){say(e.message);}});
+    b2.addEventListener('click',async()=>{if(!await confirmModal(`${x.name} löschen?`))return;try{await api('/api/files/'+x.id,{method:'DELETE'});await loadImages();await loadTiles();}catch(e){say(e.message);}});
     acts.append(b1,b2);row.append(text,acts);list.append(row);
   }
 }

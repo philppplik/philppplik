@@ -1,3 +1,5 @@
+const askDialog=(msg,{input=false,def='',ok='OK',cancel='Abbrechen'}={})=>new Promise(res=>{const d=document.createElement('dialog');d.className='app-modal';const f=document.createElement('form');f.method='dialog';const p=document.createElement('p');p.textContent=msg;f.append(p);let i=null;if(input){i=document.createElement('input');i.type='text';i.value=def||'';f.append(i);}const row=document.createElement('div');row.className='app-modal-actions';const c=document.createElement('button');c.type='button';c.textContent=cancel;const o=document.createElement('button');o.type='submit';o.textContent=ok;row.append(c,o);f.append(row);d.append(f);document.body.append(d);let done=false;const fin=v=>{if(done)return;done=true;d.close();d.remove();res(v);};c.addEventListener('click',()=>fin(input?null:false));f.addEventListener('submit',e=>{e.preventDefault();fin(input?i.value:true);});d.addEventListener('cancel',e=>{e.preventDefault();fin(input?null:false);});d.showModal();(i||o).focus();});
+const confirmModal=msg=>askDialog(msg,{ok:'Ja'});const promptModal=(msg,def)=>askDialog(msg,{input:true,def});
 const $=id=>document.getElementById(id);
 const roleMeta=document.querySelector('meta[name="content-role"]')?.content;const role=['lp','ads','news'].includes(roleMeta)?roleMeta:'blog';const custom=role!=='blog';
 const site=location.hostname.replace(/^(blog|lp|ads|news)\./,'');
@@ -24,7 +26,7 @@ function initRichtext(){
   if(!ed.firstChild)window.Richtext.setBlocks(ed,[]);
   $('rt-help').textContent='Direkt formatieren wie im Textverarbeiter. Bilder kommen aus deiner Dateiverwaltung (static.), die Datei muss freigegeben sein.';
   const cmd=(c,v)=>{ed.focus();document.execCommand(c,false,v);};
-  const acts={bold:()=>cmd('bold'),italic:()=>cmd('italic'),h2:()=>cmd('formatBlock','h2'),h3:()=>cmd('formatBlock','h3'),ul:()=>cmd('insertUnorderedList'),ol:()=>cmd('insertOrderedList'),quote:()=>cmd('formatBlock','blockquote'),text:()=>cmd('formatBlock','p'),link:()=>{const u=prompt('Link (https://…)');if(!u)return;if(!/^(https:\/\/|mailto:)/.test(u)){say('Nur https- oder mailto-Links.');return;}cmd('createLink',u);}};
+  const acts={bold:()=>cmd('bold'),italic:()=>cmd('italic'),h2:()=>cmd('formatBlock','h2'),h3:()=>cmd('formatBlock','h3'),ul:()=>cmd('insertUnorderedList'),ol:()=>cmd('insertOrderedList'),quote:()=>cmd('formatBlock','blockquote'),text:()=>cmd('formatBlock','p'),link:async()=>{const u=await promptModal('Link (https://…)');if(!u)return;if(!/^(https:\/\/|mailto:)/.test(u)){say('Nur https- oder mailto-Links.');return;}cmd('createLink',u);}};
   for(const b of $('rt-bar').querySelectorAll('button'))b.addEventListener('mousedown',e=>e.preventDefault()),b.addEventListener('click',()=>acts[b.dataset.rt]());
   ed.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'));});
   $('rt-insert').addEventListener('click',()=>{const o=$('rt-file').selectedOptions[0];if(!o||!o.dataset.url)return say('Erst eine freigegebene Datei auswählen.');const fig=document.createElement('figure'),img=document.createElement('img');img.src=o.dataset.url;img.alt=$('rt-alt').value.replace(/[\[\]\n]/g,' ').trim();fig.append(img);ed.focus();document.execCommand('insertHTML',false,fig.outerHTML+'<p><br></p>');$('rt-alt').value='';});
@@ -129,7 +131,7 @@ async function refresh(){
     actions.append(button(live?'Zurück auf Entwurf':(role==='news'?'Versandbereit':'Veröffentlichen'),async()=>{await api(`/api/content/${item.slug}/status`,{method:'POST',data:{status:live?'draft':'published'}});await refresh();say(live?'Zurück auf Entwurf.':(role==='news'?'Als versandbereit markiert. Der Versand startet erst, wenn der Versanddienst eingerichtet und freigegeben ist.':'Veröffentlicht.'));}));
     if(live&&role!=='news')actions.append(button('Live-URL kopieren',async()=>{await navigator.clipboard.writeText(publicURL(item.slug));say('Live-URL kopiert.');}));
     if(live&&custom&&role!=='news')actions.append(button('Tracking-Link',async()=>{$('t-slug').value=item.slug;$('track-card').scrollIntoView({behavior:'smooth'});$('t-source').focus();}));
-    actions.append(button('Löschen',async()=>{if(!confirm(`${words.one} „${item.title}“ dauerhaft löschen?`))return;await api('/api/content/'+item.slug,{method:'DELETE'});if(editing?.slug===item.slug)resetEditor();await refresh();say('Gelöscht.');},'danger'));
+    actions.append(button('Löschen',async()=>{if(!await confirmModal(`${words.one} „${item.title}“ dauerhaft löschen?`))return;await api('/api/content/'+item.slug,{method:'DELETE'});if(editing?.slug===item.slug)resetEditor();await refresh();say('Gelöscht.');},'danger'));
     outer.append(text,actions);$('items').append(outer);
   }
   if(!items.length)$('items').textContent=`Noch keine ${words.many} angelegt.`;
@@ -150,7 +152,7 @@ async function refreshAssets(){
     text.append(strong,d);
     const actions=document.createElement('div');actions.className='actions';
     actions.append(button('Kopieren',async()=>{await navigator.clipboard.writeText(p.path);say('Pfad kopiert. Im Code als '+p.path+' verwenden.');}));
-    actions.append(button('Löschen',async()=>{if(!confirm(`Pfad ${p.path} löschen? Die Datei auf static. bleibt.`))return;await api('/api/vpaths',{method:'DELETE',data:{path:p.path}});await refreshAssets();say('Pfad gelöscht.');},'danger'));
+    actions.append(button('Löschen',async()=>{if(!await confirmModal(`Pfad ${p.path} löschen? Die Datei auf static. bleibt.`))return;await api('/api/vpaths',{method:'DELETE',data:{path:p.path}});await refreshAssets();say('Pfad gelöscht.');},'danger'));
     outer.append(text,actions);$('vpaths').append(outer);
   }
   if(!vpaths.length)$('vpaths').textContent='Noch keine Pfade verknüpft.';
@@ -172,13 +174,13 @@ async function refreshSend(){
     const s=await api('/api/newsletter/subscribers');
     const c=s.counts||{},active=c.active||0,pend=c.pending||0,unsub=c.unsubscribed||0;
     if(s.sendEnabled){$('send-status').textContent=`${active} Abonnenten · ${pend} unbestätigt · ${unsub} abgemeldet. Versand ist eingerichtet und freigegeben.`;$('send-now').disabled=!active;$('send-now').textContent='An Abonnenten senden';}
-    else{$('send-status').textContent=`${active} Abonnenten · ${pend} unbestätigt · ${unsub} abgemeldet. Versand ist gesperrt - der Versanddienst ist eingerichtet, aber der Versand startet erst nach ausdrücklicher Freigabe und Zustelltest.`;$('send-now').disabled=true;$('send-now').textContent='Versand noch nicht freigegeben';}}
+    else{$('send-status').textContent=`${active} Abonnenten · ${pend} unbestätigt · ${unsub} abgemeldet. Versand ist gesperrt - der Versanddienst ist eingerichtet, aber der Versand startet erst nach ausdrücklicher Freigabe und Zustelltest.`;$('send-now').disabled=true;$('send-now').textContent='Versand noch nicht freigegeben';}
   }catch(e){$('send-status').textContent='Versandstatus konnte nicht geladen werden.';$('send-now').disabled=true;}
 }
 $('send-now').addEventListener('click',()=>action($('send-now'),async()=>{
   const slug=editing?.slug;
   if(!slug||editing?.status!=='published')throw new Error('Erst einen Newsletter öffnen und als versandbereit markieren.');
-  if(!confirm(`Newsletter „${editing.title}“ wirklich an alle Abonnenten senden?`))return;
+  if(!await confirmModal(`Newsletter „${editing.title}“ wirklich an alle Abonnenten senden?`))return;
   const r=await api('/api/newsletter/send',{method:'POST',data:{slug,confirm:'SEND'}});
   say(`Versendet an ${r.sent} Empfänger.`);await refreshSend();
 }));
@@ -199,7 +201,7 @@ $('logout').addEventListener('click',()=>action($('logout'),async()=>{await api(
 $('editor').addEventListener('submit',e=>{e.preventDefault();action(e.submitter,async()=>{const slug=await save();await refresh();await load(slug);say('Gespeichert.');});});
 $('publish').addEventListener('click',()=>action($('publish'),async()=>{const slug=await save();const live=editing&&editing.status==='published';await api(`/api/content/${slug}/status`,{method:'POST',data:{status:live?'draft':'published'}});await refresh();await load(slug);say(live?'Zurück auf Entwurf.':(role==='news'?'Als versandbereit markiert. Der Versand startet erst, wenn der Versanddienst eingerichtet und freigegeben ist.':'Veröffentlicht. Jetzt öffentlich erreichbar.'));}));
 $('preview').addEventListener('click',()=>action($('preview'),async()=>{const slug=await save();await refresh();open('/preview/'+slug,'_blank','noopener');}));
-$('delete').addEventListener('click',()=>action($('delete'),async()=>{if(!editing||!confirm(`${words.one} „${editing.title}“ dauerhaft löschen?`))return;await api('/api/content/'+editing.slug,{method:'DELETE'});resetEditor();await refresh();say('Gelöscht.');}));
+$('delete').addEventListener('click',()=>action($('delete'),async()=>{if(!editing||!await confirmModal(`${words.one} „${editing.title}“ dauerhaft löschen?`))return;await api('/api/content/'+editing.slug,{method:'DELETE'});resetEditor();await refresh();say('Gelöscht.');}));
 $('cancel').addEventListener('click',()=>{resetEditor();say('');});
 resetEditor();show().catch(()=>lock());
 
