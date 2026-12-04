@@ -7,6 +7,7 @@ import pg from 'pg';
 import {readSession} from './src/sessions.mjs';
 import {PostgresStore,schema} from './src/postgres.mjs';
 import {createService} from './src/service.mjs';
+import {createGA4Client} from './src/ga4.mjs';
 import {analyticsProxy,setUnlockEnabled} from './src/analytics-proxy.mjs';
 import {createGaData} from './src/ga-data.mjs';
 import {createContentService,contentSchema,vpathsSchema} from './src/content.mjs';
@@ -30,7 +31,8 @@ for(const [name,type] of [['manage.css','text/css'],['studio.css','text/css'],['
 const gaData=createGaData({password:process.env.GA_DASHBOARD_PASSWORD});setUnlockEnabled(!!gaData);
 const newsFrom=process.env.NEWSLETTER_FROM||'';
 const newsletter=createNewsletter({store,site:SITE,mailer:createResendMailer({apiKey:process.env.RESEND_API_KEY||'',from:newsFrom}),allowSend:process.env.NEWSLETTER_ALLOW_SEND==='1',from:newsFrom,publicBase:process.env.NEWSLETTER_PUBLIC_BASE||'https://m.philipp-paulik.de',webhookSecret:process.env.RESEND_WEBHOOK_SECRET||''});
-const handler=createService({store,enabled:true,modern:true,clickCounting:true,sites:{[SITE]:{enabled:true,verifier}},studioHTML:readFileSync(join(cwd,'public/studio.html'),'utf8'),managementHTML:readFileSync(join(cwd,'public/manage.html'),'utf8'),managementAssets:assets,analytics:analyticsProxy,gaData,content,newsletter,newsletterPublic:false});
+const ga4=createGA4Client({credentials:process.env.GA4_SA_JSON,propertyId:process.env.GA4_PROPERTY_ID});
+const handler=createService({ga4,store,enabled:true,modern:true,clickCounting:true,sites:{[SITE]:{enabled:true,verifier}},studioHTML:readFileSync(join(cwd,'public/studio.html'),'utf8'),managementHTML:readFileSync(join(cwd,'public/manage.html'),'utf8'),managementAssets:assets,analytics:analyticsProxy,gaData,content,newsletter,newsletterPublic:false});
 const probeHost=process.env.PROBE_HOST; // only for testing on *.wasmer.app
 let lastMaintenance=0;
 http.createServer(async(rq,rs)=>{

@@ -39,3 +39,29 @@ $('img-upload').addEventListener('submit',e=>{e.preventDefault();(async()=>{try{
 // --- Seitenleiste: Bereiche umschalten ---
 function panel(name){for(const v of document.querySelectorAll('[data-view]'))v.hidden=v.dataset.view!==name;for(const b of document.querySelectorAll('aside.shell nav button[data-panel]')){const on=b.dataset.panel===name;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}const b=document.querySelector('aside.shell nav button[data-panel="'+name+'"]');if($('crumb')&&b)$('crumb').textContent=b.textContent;}
 for(const b of document.querySelectorAll('aside.shell nav button[data-panel]'))b.addEventListener('click',()=>panel(b.dataset.panel));
+
+// --- Statistik (GA4 Data API, nur lesen) ---
+const nf=n=>n==null?'–':Number(n).toLocaleString('de-DE');
+const dl=d=>d==null?'':(d>0?'+':'')+String(d).replace('.',',')+' %';
+async function loadStats(refresh){
+ const box=$('stats');if(!box)return;box.textContent='Lade …';
+ let r;try{r=await api('/api/analytics'+(refresh?'?refresh=1':''));}catch(e){box.textContent='Statistik konnte nicht geladen werden: '+e.message;return;}
+ if(!r.connected){box.textContent=r.reason||'Nicht verbunden.';return;}
+ const d=r.data,k=d.kpi7,out=[];
+ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+ const grid=el('div','kpis');
+ for(const [l,v,dd] of [['Besucher',k.users,k.usersDelta],['Sitzungen',k.sessions,k.sessionsDelta],['Seitenaufrufe',k.views,k.viewsDelta],['Engagement',k.engagementRate==null?null:String(k.engagementRate).replace('.',',')+' %',null]]){const c=el('div','kpi');c.append(el('span','kl',l),el('strong','kv',typeof v==='string'?v:nf(v)),el('span','kd',dl(dd)));grid.append(c);}
+ out.push(grid);
+ const t=d.today;out.push(el('p','muted',`Heute bis ${t.hour} Uhr: ${nf(t.soFar)} Aufrufe (${t.status}${t.typicalNow!=null?', üblich '+nf(t.typicalNow):''}). Jetzt online: ${nf(d.realtime)}.`));
+ const max=Math.max(1,...d.series.map(x=>x.views)),W=560,H=90,bw=W/d.series.length;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('class','spark');svg.setAttribute('role','img');svg.setAttribute('aria-label','Seitenaufrufe pro Tag, letzte 28 Tage');
+ d.series.forEach((x,i)=>{const h=Math.max(1,x.views/max*(H-4));const rc=document.createElementNS(ns,'rect');rc.setAttribute('x',i*bw+1);rc.setAttribute('y',H-h);rc.setAttribute('width',bw-2);rc.setAttribute('height',h);const tt=document.createElementNS(ns,'title');tt.textContent=`${x.day}: ${x.views} Aufrufe`;rc.append(tt);svg.append(rc);});
+ out.push(svg);
+ const list=(title,rows,key,val)=>{const s=el('div','statlist');s.append(el('h3',null,title));if(!rows.length)s.append(el('p','muted','Keine Daten.'));for(const x of rows.slice(0,8)){const row=el('div','statrow');row.append(el('span',null,x[key]),el('b',null,nf(x[val])));s.append(row);}return s;};
+ const cols=el('div','statcols');cols.append(list('Top-Seiten (7 Tage)',d.pages,'path','views'),list('Kanäle (28 Tage)',d.channels,'name','sessions'),list('Quellen',d.sources,'name','value'),list('Länder',d.countries,'name','value'));
+ out.push(cols);
+ const rb=el('button','secondary','Aktualisieren');rb.type='button';rb.addEventListener('click',()=>loadStats(true));out.push(rb);
+ box.replaceChildren(...out);
+}
+for(const b of document.querySelectorAll('aside.shell nav button[data-panel=stats]'))b.addEventListener('click',()=>loadStats(false));
+if(location.hash==='#analytics'){setTimeout(()=>{const b=document.querySelector('aside.shell nav button[data-panel=stats]');if(b&&!$('console').hidden)b.click();},800);}

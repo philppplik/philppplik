@@ -78,7 +78,7 @@ async function readJSON(req) {
   if(!req.headers.get('content-type')?.startsWith('application/json')) fail(415,'JSON required');
   try {return JSON.parse((await body(req,8192)).toString());}catch(e){if(e instanceof HttpError)throw e;fail(400,'Invalid JSON');}
 }
-export function createService({store,sites,enabled=false,clickCounting=false,now=()=>Date.now(),managementHTML='',studioHTML='',newsletter=null,managementAssets={},dashboard=null,publicPerMinute=600,modern=false,content=null,analytics=null,gaData=null,newsletterPublic=false}) {
+export function createService({store,sites,enabled=false,clickCounting=false,now=()=>Date.now(),managementHTML='',studioHTML='',newsletter=null,managementAssets={},dashboard=null,publicPerMinute=600,modern=false,content=null,analytics=null,gaData=null,ga4=null,newsletterPublic=false}) {
   const domains=Object.keys(sites);
   // Only the exact verified hostname config selects the tenant, never a URL/body site value.
   const hosts=new Map(domains.flatMap(site=>['db','analytics','static','link',...(modern?['l','blog','lp','ads','m',...(newsletterPublic?['news']:[])]:[])].map(role=>[`${role}.${site}`,{site,role}])));
@@ -193,6 +193,11 @@ export function createService({store,sites,enabled=false,clickCounting=false,now
         const clicks=await store.get("SELECT COALESCE(SUM(requests),0) AS total FROM counts WHERE site=?",site);
         return json({site,lp:await content('lp'),ads:await content('ads'),blog:await content('blog'),news:await content('news'),links:await n('SELECT count(*) AS total FROM links WHERE site=?',site),clicks:Number(clicks.total),files:await n('SELECT count(*) AS total FROM files WHERE site=?',site),sharedFiles:await n('SELECT count(*) AS total FROM files WHERE site=? AND shared=1',site),
           hosts:{lp:`https://lp.${site}/`,ads:`https://ads.${site}/`,blog:`https://blog.${site}/manage`,links:`https://l.${site}/`,files:`https://static.${site}/`,analytics:`https://analytics.${site}/`}});
+      }
+      if(req.method==='GET' && u.pathname==='/api/analytics' && role==='m'){
+        if(!ga4)return json({connected:false,reason:'GA4-Zugang (Service-Account) ist in dieser Studio-App noch nicht hinterlegt.'});
+        try{return json({connected:true,data:await ga4({force:u.searchParams.get('refresh')==='1'})});}
+        catch{return json({connected:false,reason:'GA4 ist gerade nicht erreichbar. Es werden keine Ersatzwerte angezeigt.'});}
       }
       if(req.method==='GET' && u.pathname==='/api/ga' && role==='analytics' && gaData){try{return json(await gaData());}catch{return response(503,'GA4 data unavailable');}}
       if(req.method==='GET' && u.pathname==='/api/session') return json({csrf:s.csrf,site,role:rawRole,clickCounting,retentionDays:90});
