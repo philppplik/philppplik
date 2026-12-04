@@ -1,0 +1,13 @@
+kind: wasmer.io/App.v0
+name: pp-studio
+owner: philipp_l_paulik
+package: .
+locality:
+  regions:
+  - fr-roub1
+env:
+  DB_INIT: 'true'
+capabilities:
+  database:
+    engine: postgres
+enableDatabase: true
