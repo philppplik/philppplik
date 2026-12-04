@@ -112,11 +112,11 @@ export function createService({store,sites,enabled=false,clickCounting=false,now
         if(u.pathname.startsWith('/preview/') || u.pathname.startsWith('/preview-frame/') || u.pathname==='/content.css' || u.pathname==='/content.js' || u.pathname==='/richtext.js' || u.pathname.startsWith('/vendor/')) return content(req,'news');
       }
       if(modern && role==='m' && studioHTML && ['GET','HEAD'].includes(req.method) && (u.pathname==='/' || u.pathname==='/manage') && !u.search) {
-        return response(200,req.method==='HEAD'?null:studioHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src https://static."+site+"; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
+        return response(200,req.method==='HEAD'?null:studioHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src https://static."+site+"; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
       }
       const linkHost=modern?'l':'link';
       if(modern && ((u.pathname==='/' && ['static','link'].includes(role)) || u.pathname==='/upload')) {
-        return response(200,managementHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
+        return response(200,managementHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
       }
       if(['link','static'].includes(role) && !(modern && consoleRoute)) {
         const bucket=Math.floor(now()/60000);
@@ -162,7 +162,7 @@ export function createService({store,sites,enabled=false,clickCounting=false,now
       if(dashboard && !u.pathname.startsWith('/api/') && !u.pathname.startsWith('/manage')) {
         const legacy=dashboard(req);if(legacy)return legacy;
       }
-      if(req.method==='GET' && u.pathname==='/manage' && !u.search) return response(200,managementHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
+      if(req.method==='GET' && u.pathname==='/manage' && !u.search) return response(200,managementHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
       if(req.method==='GET' && managementAssets[u.pathname]) {
         const asset=managementAssets[u.pathname];
         return response(200,asset.body,{'content-type':asset.type,'content-security-policy':"default-src 'none'; frame-ancestors 'none'"});
