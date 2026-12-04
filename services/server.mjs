@@ -25,7 +25,7 @@ if(process.env.DB_INIT==='true')for(const s of [schema,contentSchema,vpathsSchem
 const store=new PostgresStore(pool),assets={},contentAssets={},cwd=process.cwd();
 for(const [name,type] of [['content.css','text/css'],['content.js','text/javascript'],['richtext.js','text/javascript']])contentAssets['/'+name]={body:readFileSync(join(cwd,'public',name),'utf8'),type};
 const content=createContentService({store,site:SITE,authenticate:async req=>!!await readSession(req,store,SITE),managementHTML:readFileSync(join(cwd,'public/content.html'),'utf8'),managementAssets:contentAssets,vendorDir:join(cwd,'public','vendor')});
-for(const [name,type] of [['manage.css','text/css'],['manage.js','text/javascript'],['studio.js','text/javascript']])assets['/'+name]={body:readFileSync(join(cwd,'public',name),'utf8'),type};
+for(const [name,type] of [['manage.css','text/css'],['studio.css','text/css'],['manage.js','text/javascript'],['studio.js','text/javascript']])assets['/'+name]={body:readFileSync(join(cwd,'public',name),'utf8'),type};
 const gaData=createGaData({password:process.env.GA_DASHBOARD_PASSWORD});setUnlockEnabled(!!gaData);
 const newsFrom=process.env.NEWSLETTER_FROM||'';
 const newsletter=createNewsletter({store,site:SITE,mailer:createResendMailer({apiKey:process.env.RESEND_API_KEY||'',from:newsFrom}),allowSend:process.env.NEWSLETTER_ALLOW_SEND==='1',from:newsFrom,publicBase:process.env.NEWSLETTER_PUBLIC_BASE||'https://m.philipp-paulik.de',webhookSecret:process.env.RESEND_WEBHOOK_SECRET||''});
