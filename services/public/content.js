@@ -1,8 +1,8 @@
 const askDialog=(msg,{input=false,def='',ok='OK',cancel='Abbrechen'}={})=>new Promise(res=>{const d=document.createElement('dialog');d.className='app-modal';const f=document.createElement('form');f.method='dialog';const p=document.createElement('p');p.textContent=msg;f.append(p);let i=null;if(input){i=document.createElement('input');i.type='text';i.value=def||'';f.append(i);}const row=document.createElement('div');row.className='app-modal-actions';const c=document.createElement('button');c.type='button';c.textContent=cancel;const o=document.createElement('button');o.type='submit';o.textContent=ok;row.append(c,o);f.append(row);d.append(f);document.body.append(d);let done=false;const fin=v=>{if(done)return;done=true;d.close();d.remove();res(v);};c.addEventListener('click',()=>fin(input?null:false));f.addEventListener('submit',e=>{e.preventDefault();fin(input?i.value:true);});d.addEventListener('cancel',e=>{e.preventDefault();fin(input?null:false);});d.showModal();(i||o).focus();});
 const confirmModal=msg=>askDialog(msg,{ok:'Ja'});const promptModal=(msg,def)=>askDialog(msg,{input:true,def});
 const $=id=>document.getElementById(id);
-const roleMeta=document.querySelector('meta[name="content-role"]')?.content;const role=['lp','ads','news'].includes(roleMeta)?roleMeta:'blog';const custom=role!=='blog';
-const site=location.hostname.replace(/^(blog|lp|ads|news)\./,'');
+const roleMeta=document.querySelector('meta[name="content-role"]')?.content;const role=['lp','ads','news'].includes(roleMeta)?roleMeta:'blog';const onM=location.hostname.startsWith('m.');if(onM)document.documentElement.classList.add('embed');const custom=role!=='blog';
+const site=location.hostname.replace(/^(blog|lp|ads|news|m)\./,'');
 const words=role==='news'
   ?{one:'Newsletter',many:'Newsletter',fresh:'Neuer Newsletter'}
   :role==='ads'
@@ -13,7 +13,7 @@ const words=role==='news'
 let csrf='',editing=null;
 const say=text=>$('status').textContent=text;
 async function api(path,{method='GET',data}={}) {
-  const headers={};if(csrf)headers['x-csrf-token']=csrf;if(data!==undefined)headers['content-type']='application/json';
+  const headers={'x-content-role':role};if(csrf)headers['x-csrf-token']=csrf;if(data!==undefined)headers['content-type']='application/json';
   const r=await fetch(path,{method,headers,body:data!==undefined?JSON.stringify(data):null,credentials:'same-origin',cache:'no-store'});
   if(!r.ok){if(r.status===401)lock();throw new Error(r.status===401?'Bitte erneut anmelden.':r.status===409?'Kurzname oder Pfad ist schon vergeben.':r.status===413?'Limit erreicht. Bitte alte Inhalte entfernen oder Code kürzen.':r.status===400?'Bitte Eingaben prüfen (Titel, Slug, Text, Code, Pfad).':'Aktion nicht möglich. Bitte erneut versuchen.');}
   return r.status===204?null:r.json();
@@ -200,7 +200,7 @@ $('login').addEventListener('submit',e=>{e.preventDefault();action(e.submitter,a
 $('logout').addEventListener('click',()=>action($('logout'),async()=>{await api('/api/logout',{method:'POST'});lock();say('Abgemeldet.');}));
 $('editor').addEventListener('submit',e=>{e.preventDefault();action(e.submitter,async()=>{const slug=await save();await refresh();await load(slug);say('Gespeichert.');});});
 $('publish').addEventListener('click',()=>action($('publish'),async()=>{const slug=await save();const live=editing&&editing.status==='published';await api(`/api/content/${slug}/status`,{method:'POST',data:{status:live?'draft':'published'}});await refresh();await load(slug);say(live?'Zurück auf Entwurf.':(role==='news'?'Als versandbereit markiert. Der Versand startet erst, wenn der Versanddienst eingerichtet und freigegeben ist.':'Veröffentlicht. Jetzt öffentlich erreichbar.'));}));
-$('preview').addEventListener('click',()=>action($('preview'),async()=>{const slug=await save();await refresh();open('/preview/'+slug,'_blank','noopener');}));
+$('preview').addEventListener('click',()=>action($('preview'),async()=>{const slug=await save();await refresh();open((onM?'/preview/'+role+'/':'/preview/')+slug,'_blank','noopener');}));
 $('delete').addEventListener('click',()=>action($('delete'),async()=>{if(!editing||!await confirmModal(`${words.one} „${editing.title}“ dauerhaft löschen?`))return;await api('/api/content/'+editing.slug,{method:'DELETE'});resetEditor();await refresh();say('Gelöscht.');}));
 $('cancel').addEventListener('click',()=>{resetEditor();say('');});
 resetEditor();show().catch(()=>lock());

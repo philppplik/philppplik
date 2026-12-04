@@ -106,13 +106,27 @@ export function createService({store,sites,enabled=false,clickCounting=false,now
       if(modern && role==='m' && newsletter && !u.pathname.startsWith('/api/') && u.pathname==='/unsubscribe') { const r=await newsletter.publicRoute(req,u); if(r) return r; }
       if(modern && !consoleRoute && role==='analytics' && analytics) return analytics(req);
       if(modern && !u.pathname.startsWith('/api/') && ['blog','lp','ads','news'].includes(role) && content) return content(req,role);
+      // Native studio pages: the manager pages run same-origin inside the m shell (embedded frames).
+      if(modern && role==='m' && ['GET','HEAD'].includes(req.method)) {
+        const reframe=r=>{const h=new Headers(r.headers);h.set('content-security-policy',(h.get('content-security-policy')||'').replace("frame-ancestors 'none'","frame-ancestors 'self'"));return r.body===null?new Response(null,{status:r.status,headers:h}):r.text().then(t=>new Response(t,{status:r.status,headers:h}));};
+        const em=u.pathname.match(/^\/x\/(lp|ads|blog|news)$/);
+        if(em && content && !u.search) { const m2=new URL(u); m2.pathname='/manage'; return reframe(await content(new Request(m2,req),em[1])); }
+        if((u.pathname==='/x/links'||u.pathname==='/x/files') && !u.search) return reframe(response(200,req.method==='HEAD'?null:managementHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}));
+        const pv=u.pathname.match(/^\/(preview|preview-frame)\/(lp|ads|blog|news)\/([a-z0-9-]{1,60})$/);
+        if(pv && content) {
+          const m2=new URL(u); m2.pathname='/'+pv[1]+'/'+pv[3];
+          const r=await content(new Request(m2,req),pv[2]);
+          if(pv[1]==='preview' && r.status===200 && r.body!==null){const t=await r.text();return new Response(t.replace('src="/preview-frame/','src="/preview-frame/'+pv[2]+'/'),{status:r.status,headers:r.headers});}
+          return r;
+        }
+      }
       // Central studio: private newsletter draft management lives on the m host as role 'news'.
       if(modern && role==='m' && content && !u.pathname.startsWith('/api/')) {
         if(u.pathname==='/newsletter' && !u.search && ['GET','HEAD'].includes(req.method)) { const m2=new URL(u); m2.pathname='/manage'; return content(new Request(m2,req),'news'); }
         if(u.pathname.startsWith('/preview/') || u.pathname.startsWith('/preview-frame/') || u.pathname==='/content.css' || u.pathname==='/content.js' || u.pathname==='/richtext.js' || u.pathname.startsWith('/vendor/')) return content(req,'news');
       }
       if(modern && role==='m' && studioHTML && ['GET','HEAD'].includes(req.method) && (u.pathname==='/' || u.pathname==='/manage') && !u.search) {
-        return response(200,req.method==='HEAD'?null:studioHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src https://static."+site+"; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
+        return response(200,req.method==='HEAD'?null:studioHTML,{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src https://static."+site+"; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
       }
       const linkHost=modern?'l':'link';
       if(modern && ((u.pathname==='/' && ['static','link'].includes(role)) || u.pathname==='/upload')) {
@@ -222,12 +236,12 @@ export function createService({store,sites,enabled=false,clickCounting=false,now
       if(modern) {
         if(u.pathname==='/api/content' || u.pathname.startsWith('/api/content/') || u.pathname==='/api/assets' || u.pathname==='/api/vpaths') {
           if(!content)return response(404);
-          if(role==='m')return content(req,'news');
+          if(role==='m')return content(req,['lp','ads','blog'].includes(req.headers.get('x-content-role'))?req.headers.get('x-content-role'):'news');
           if(!['blog','lp','ads','news'].includes(role))return response(404);
           return content(req,role);
         }
         if(u.pathname.startsWith('/api/files') && !['static','m'].includes(role))return response(404);
-        if(u.pathname.startsWith('/api/links') && !['link','analytics'].includes(role))return response(404);
+        if(u.pathname.startsWith('/api/links') && !['link','analytics','m'].includes(role))return response(404);
         if(role==='analytics' && req.method!=='GET')return response(405);
       }
       if(req.method==='GET' && u.pathname==='/api/links') return json({links:await store.all('SELECT id,target,label,active,expires FROM links WHERE site=? ORDER BY id DESC',site),daily:await store.all('SELECT id,day,requests FROM counts WHERE site=? ORDER BY day DESC',site),note:'Redirect requests, not unique people. Bots and previews can still affect counts.'});

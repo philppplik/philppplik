@@ -25,6 +25,7 @@ pool.on('error',()=>console.warn('Database idle connection dropped'));
 if(process.env.DB_INIT==='true')for(const s of [schema,contentSchema,vpathsSchema,newsletterSchema])await pool.query(s);
 const store=new PostgresStore(pool),assets={},contentAssets={},cwd=process.cwd();
 for(const [name,type] of [['content.css','text/css'],['content.js','text/javascript'],['richtext.js','text/javascript']])contentAssets['/'+name]={body:readFileSync(join(cwd,'public',name),'utf8'),type};
+contentAssets['/inter-tight.woff2']={body:readFileSync(join(cwd,'public','inter-tight.woff2')),type:'font/woff2'};
 const content=createContentService({store,site:SITE,authenticate:async req=>!!await readSession(req,store,SITE),managementHTML:readFileSync(join(cwd,'public/content.html'),'utf8'),managementAssets:contentAssets,vendorDir:join(cwd,'public','vendor')});
 assets['/inter-tight.woff2']={body:readFileSync(join(cwd,'public','inter-tight.woff2')),type:'font/woff2'};
 for(const [name,type] of [['manage.css','text/css'],['studio.css','text/css'],['manage.js','text/javascript'],['studio.js','text/javascript']])assets['/'+name]={body:readFileSync(join(cwd,'public',name),'utf8'),type};

@@ -40,3 +40,8 @@ a{color:var(--acc)}footer{margin:40px 0 0;color:var(--mut);font-size:13px}
 .statrow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.statrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 aside.shell nav button.active,aside.shell nav button.active:hover,aside.shell nav a.active:hover{background:var(--ink);color:#fff}
 .muted,.details,.item .details{color:var(--mut)}.card .eyebrow{color:var(--acc)}
+
+.chart{position:relative}.spark .hit{fill:transparent}.spark rect.hit:hover{fill:rgba(24,74,192,.08)}
+.tip{position:absolute;z-index:5;background:var(--ink);color:#f7f6f1;padding:8px 12px;font:12px/1.5 var(--mono);display:grid;gap:2px;pointer-events:none;min-width:150px;box-shadow:0 4px 14px rgba(16,27,50,.25)}.tip b{color:var(--acc);font-weight:500}
+.statrow{position:relative}.rowtip{left:0;bottom:100%;margin-bottom:4px}
+.frameview{padding:0;margin:0;border:0;background:var(--paper)}.frameview iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:0;background:var(--paper)}
