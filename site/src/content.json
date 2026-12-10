@@ -198,10 +198,10 @@
             "desc": "KI- und LLM-News auf Deutsch, ein Live-Radar trendender Open-Source-Modelle und Analysen zu Agenten, Modellen und Strategie."
           },
           {
-            "name": "Finanz Adjust",
-            "url": "https://finanz-adjust.de",
-            "logo": "assets/sites-finanz-adjust.svg",
-            "desc": "Aktuelle Kurse zu DAX, S&P 500, Nasdaq, Aktien, Gold, Bitcoin und Devisen plus Finanznachrichten und PDF-Tagesberichte."
+            "name": "Schulpixel",
+            "url": "https://schulpixel.de",
+            "logo": "assets/sites-schulpixel.svg",
+            "desc": "Ratgeber zu KI im Unterricht, Datenschutz, Medienkompetenz und Schulentwicklung."
           },
           {
             "name": "Paulik & Reisch",
@@ -404,10 +404,10 @@
             "desc": "German-language AI and LLM news, a live radar of trending open-source models, and analysis of agents, models and strategy."
           },
           {
-            "name": "Finanz Adjust",
-            "url": "https://finanz-adjust.de",
-            "logo": "assets/sites-finanz-adjust.svg",
-            "desc": "Current quotes for DAX, S&P 500, Nasdaq, stocks, gold, bitcoin and currencies plus financial news and daily PDF reports."
+            "name": "Schulpixel",
+            "url": "https://schulpixel.de",
+            "logo": "assets/sites-schulpixel.svg",
+            "desc": "Guides on AI in the classroom, data protection, media literacy and school development."
           },
           {
             "name": "Paulik & Reisch",
