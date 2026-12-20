@@ -27,7 +27,8 @@ test('public URL only delivers the design; fragment never used in requests',asyn
   assert.match(r.headers.get('cache-control'),/no-store/);
   assert.equal(r.headers.get('referrer-policy'),'no-referrer');
   assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-  assert.match(txt,/disabled aria-disabled/);assert.ok(!txt.includes(code));assert.ok(!txt.includes(sample.toString()));
+  assert.match(txt,/id="gift"[^>]*hidden style="display:none" disabled aria-disabled/);
+  assert.match(txt,/<p[^>]*id="gift-status"[^>]*>[^<]*scannt bitte den QR-Code auf eurer Weihnachtskarte/);assert.ok(!txt.includes(code));assert.ok(!txt.includes(sample.toString()));
   assert.equal((await x.visit(PATH+'/gutschein')).status,404);
   assert.equal((await x.visit(PATH+'?t='+code)).status,404);
   assert.equal(x.hits.length,1,'without token no file lookup');
