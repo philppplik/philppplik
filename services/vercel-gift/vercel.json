@@ -1,0 +1,1 @@
+{"framework":null,"functions":{"api/gift.mjs":{"maxDuration":10}},"rewrites":[{"source":"/weihnachten","destination":"/api/gift?op=page"},{"source":"/weihnachten/gutschein","destination":"/api/gift?op=pdf"},{"source":"/weihnachten/aufruf","destination":"/api/gift?op=count"}]}
