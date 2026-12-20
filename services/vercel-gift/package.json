@@ -1,0 +1,1 @@
+{"name":"studio-gift-continuity","private":true,"type":"module","engines":{"node":"22.x"},"dependencies":{"@vercel/blob":"3.0.0"},"scripts":{"test":"node --check api/gift.mjs"}}
