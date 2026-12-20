@@ -14,17 +14,29 @@ const miss=()=>new Response(null,{status:404,headers:sec});
 const script=`(()=>{
   const token=location.hash.slice(1), button=document.getElementById('gift'), note=document.getElementById('gift-status');
   if(location.hash)history.replaceState(null,'',location.pathname);
-  if(!/^[A-Za-z0-9_-]{43}$/.test(token)){note.textContent='Öffnet die Seite bitte über den QR-Code auf eurer Karte.';return;}
-  button.disabled=false;button.removeAttribute('aria-disabled');note.textContent='';
+  if(!/^[A-Za-z0-9_-]{43}$/.test(token))return;
+  button.hidden=false;button.style.removeProperty('display');button.disabled=false;button.removeAttribute('aria-disabled');note.textContent='';
   fetch('/weihnachten/aufruf',{method:'POST',headers:{authorization:'Bearer '+token},cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
   button.addEventListener('click',async()=>{
-    button.disabled=true; note.textContent='';
+    let tab=null;
+    try {
+      tab=window.open('about:blank','_blank');
+      if(tab){tab.opener=null;tab.document.title='Gutschein wird geöffnet';tab.document.body.textContent='Der Gutschein wird geöffnet …';}
+    } catch {try{tab?.close();}catch{}tab=null;}
+    button.disabled=true;note.textContent='Der Gutschein wird geöffnet …';
     try {
       const r=await fetch('/weihnachten/gutschein',{method:'POST',headers:{authorization:'Bearer '+token},cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'});
       if(!r.ok||r.headers.get('content-type')!=='application/pdf')throw Error('download');
-      const obj=URL.createObjectURL(await r.blob()); const a=document.createElement('a');a.href=obj;a.download='Mediterana-Gutschein.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(obj),60_000);
-    } catch {note.textContent='Der Download hat nicht geklappt. Bitte öffnet den QR-Code erneut oder versucht es gleich nochmal.';}
-    finally{button.disabled=false;}
+      const obj=URL.createObjectURL(await r.blob());
+      let handedOff=false;
+      if(tab&&!tab.closed){try{tab.location.replace(obj);handedOff=true;}catch{try{tab.close();}catch{}}}
+      note.textContent=handedOff?'Falls ihr den neuen Tab nicht seht: ':'Falls kein neuer Tab aufgeht: ';
+      const a=document.createElement('a');a.href=obj;a.download='Mediterana-Gutschein.pdf';a.textContent='PDF herunterladen';note.append(a);
+      setTimeout(()=>URL.revokeObjectURL(obj),600_000);
+    } catch {
+      try{tab?.close();}catch{}
+      note.textContent='Der Gutschein ließ sich nicht öffnen. Versucht es erneut. Wenn das nicht hilft, scannt den QR-Code erneut und öffnet die Seite in Safari oder Chrome.';
+    } finally {button.disabled=false;}
   });
 })();`;
 export function createChristmasDedication({store,tokenDigest,fileId,voucherDigest,designDigest}){
@@ -39,7 +51,7 @@ export function createChristmasDedication({store,tokenDigest,fileId,voucherDiges
     const row=await store.get("SELECT custom_html FROM content WHERE site=? AND role='lp' AND slug='weihnachten'",SITE);
     if(typeof row?.custom_html!=='string'||HASH(row.custom_html).toString('hex')!==designDigest) return miss();
     const template=row.custom_html;
-    const patched=template.replace('<button class="cta" type="button" aria-disabled="true">','<button class="cta" id="gift" type="button" disabled aria-disabled="true">').replace('<p class="quiet">Vorschau · noch ohne Download</p>','<p class="quiet" id="gift-status" aria-live="polite"></p>');
+    const patched=template.replace('<button class="cta" type="button" aria-disabled="true">','<button class="cta" id="gift" type="button" hidden style="display:none" disabled aria-disabled="true">').replace('<p class="quiet">Vorschau · noch ohne Download</p>','<p class="quiet" id="gift-status" aria-live="polite">Um euer Geschenk auszupacken, scannt bitte den QR-Code auf eurer Weihnachtskarte.</p>');
     if(!patched.includes('id="gift"')||!patched.includes('id="gift-status"')||/<script\b/i.test(patched))return miss();
     return new Response(req.method==='HEAD'?null:patched.replace('</body>',`<script>${script}</script></body>`),{headers:{...sec,'content-type':'text/html; charset=utf-8','content-security-policy':policy}});
   }
