@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import pg from 'pg';
 import {readSession} from './src/sessions.mjs';
 import {PostgresStore,schema} from './src/postgres.mjs';
-import {createService} from ../src/service.mjs';
+import {createService} from './src/service.mjs';
 import {createGA4Client} from './src/ga4.mjs';
 import {analyticsProxy,setUnlockEnabled} from './src/analytics-proxy.mjs';
 import {createGaData} from './src/ga-data.mjs';
